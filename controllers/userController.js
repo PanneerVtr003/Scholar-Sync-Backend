@@ -1,51 +1,49 @@
 import User from "../models/User.js";
-import bcrypt from "bcryptjs";
+import bcrypt from "bcrypt";
 
+// Register user
 export const registerUser = async (req, res) => {
+    const { name, email, password } = req.body;
+
     try {
-        const { name, email, password } = req.body;
-
-        if (!name || !email || !password) {
-            return res.status(400).json({ message: "Please provide all fields" });
-        }
-
+        // Check if user exists
         const existingUser = await User.findOne({ email });
-        if (existingUser) {
-            return res.status(400).json({ message: "Email already exists" });
-        }
+        if (existingUser) return res.status(400).json({ message: "Email already registered" });
 
-        const user = new User({ name, email, password });
-        await user.save();
+        // Hash password
+        const hashedPassword = await bcrypt.hash(password, 10);
 
-        return res.status(201).json({ message: "User registered successfully" });
-    } catch (error) {
-        console.error(error);
-        return res.status(500).json({ message: "Server error" });
+        const newUser = new User({
+            name,
+            email,
+            password: hashedPassword
+        });
+
+        await newUser.save();
+        res.status(201).json({ message: "User registered successfully" });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: "Server error" });
     }
 };
 
+// Login user
 export const loginUser = async (req, res) => {
+    const { email, password } = req.body;
+
     try {
-        const { email, password } = req.body;
-
-        if (!email || !password) {
-            return res.status(400).json({ message: "Please provide all fields" });
-        }
-
         const user = await User.findOne({ email });
-        if (!user) {
-            return res.status(400).json({ message: "Invalid credentials" });
-        }
+        if (!user) return res.status(400).json({ message: "Invalid credentials" });
 
         const isMatch = await bcrypt.compare(password, user.password);
-        if (!isMatch) {
-            return res.status(400).json({ message: "Invalid credentials" });
-        }
+        if (!isMatch) return res.status(400).json({ message: "Invalid credentials" });
 
-        return res.status(200).json({ message: "Login successful" });
-    } catch (error) {
-        console.error(error); // <-- See actual error in console
-        return res.status(500).json({ message: "Server error" });
+        res.status(200).json({ 
+            message: "Login successful", 
+            user: { name: user.name, email: user.email } 
+        });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: "Server error" });
     }
 };
-
