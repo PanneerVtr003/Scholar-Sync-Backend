@@ -3,12 +3,16 @@ import mongoose from "mongoose";
 const connectDB = async () => {
   try {
     const conn = await mongoose.connect(process.env.MONGO_URI, {
-      // modern options
-      // useNewUrlParser and useUnifiedTopology are default in mongoose v6+
+      useNewUrlParser: true,
+      useUnifiedTopology: true,
     });
+    
     console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
+    console.log(`📊 Database: ${conn.connection.db.databaseName}`);
+    
+    return conn;
   } catch (error) {
-    console.error("❌ MongoDB connection error:", error);
+    console.error("❌ MongoDB connection error:", error.message);
     process.exit(1);
   }
 };
