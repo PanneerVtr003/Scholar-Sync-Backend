@@ -19,46 +19,54 @@ app.use("/api/users", userRoutes);
 // Test route
 app.get("/", (req, res) => {
   res.json({ 
-    message: "ScholarSync API is running!",
-    timestamp: new Date().toISOString()
+    message: "ScholarSync Backend API is running!",
+    version: "1.0.0",
+    timestamp: new Date().toISOString(),
+    database: mongoose.connection.readyState === 1 ? "Connected" : "Disconnected"
   });
 });
 
-// Health check route
-app.get("/api/health", (req, res) => {
-  res.json({ 
-    status: "OK", 
-    database: mongoose.connection.readyState === 1 ? "Connected" : "Disconnected",
-    timestamp: new Date().toISOString()
-  });
-});
-
-// MongoDB connection with better error handling
+// MongoDB connection with fallback
 const connectDB = async () => {
   try {
-    await mongoose.connect(process.env.MONGO_URI || "mongodb://localhost:27017/scholarsync", {
+    let mongoURI = process.env.MONGO_URI;
+    
+    // If no MONGO_URI is provided, use local MongoDB
+    if (!mongoURI) {
+      mongoURI = "mongodb://localhost:27017/scholarsync";
+      console.log("⚠️  No MONGO_URI found, using local MongoDB...");
+    }
+
+    console.log("🔗 Attempting to connect to MongoDB...");
+    console.log(`📊 Connection string: ${mongoURI.replace(/mongodb\+srv:\/\/[^:]+:[^@]+@/, 'mongodb+srv://username:********@')}`);
+    
+    const conn = await mongoose.connect(mongoURI, {
       useNewUrlParser: true,
       useUnifiedTopology: true,
+      serverSelectionTimeoutMS: 5000,
     });
+    
     console.log("✅ MongoDB connected successfully");
+    console.log(`📊 Database: ${conn.connection.db.databaseName}`);
+    console.log(`🏠 Host: ${conn.connection.host}`);
+    
   } catch (error) {
-    console.error("❌ MongoDB connection failed:", error.message);
+    console.error("❌ MongoDB connection failed:");
+    console.error("Error:", error.message);
+    
+    if (error.name === 'MongooseServerSelectionError') {
+      console.log("\n💡 Troubleshooting tips:");
+      console.log("1. For Local MongoDB: Make sure MongoDB is running on your system");
+      console.log("   - Windows: Check MongoDB Service is running");
+      console.log("   - Mac: Run 'brew services start mongodb-community'");
+      console.log("   - Linux: Run 'sudo systemctl start mongod'");
+      console.log("2. For MongoDB Atlas: Check your connection string and internet connection");
+      console.log("3. Check if your IP is whitelisted in MongoDB Atlas");
+    }
+    
     process.exit(1);
   }
 };
-
-// MongoDB connection events
-mongoose.connection.on('connected', () => {
-  console.log('🔗 Mongoose connected to DB');
-});
-
-mongoose.connection.on('error', (err) => {
-  console.log('❌ Mongoose connection error:', err);
-});
-
-mongoose.connection.on('disconnected', () => {
-  console.log('🔌 Mongoose disconnected');
-});
 
 // Start server
 const startServer = async () => {
@@ -67,14 +75,9 @@ const startServer = async () => {
   const PORT = process.env.PORT || 5001;
   app.listen(PORT, () => {
     console.log(`🚀 Server running on port ${PORT}`);
-    console.log(`📊 MongoDB URI: ${process.env.MONGO_URI}`);
+    console.log(`🌐 Environment: ${process.env.NODE_ENV || 'development'}`);
+    console.log(`📍 API URL: http://localhost:${PORT}`);
   });
 };
-
-// Handle unhandled promise rejections
-process.on('unhandledRejection', (err) => {
-  console.log('❌ Unhandled Rejection:', err);
-  process.exit(1);
-});
 
 startServer();
