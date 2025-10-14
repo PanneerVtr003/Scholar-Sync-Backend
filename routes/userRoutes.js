@@ -1,5 +1,5 @@
 import express from "express";
-import { registerUser, loginUser, getUsers } from "../controllers/userController.js";
+import { registerUser, loginUser, getUsers, getUserById } from "../controllers/userController.js";
 
 const router = express.Router();
 
@@ -7,7 +7,8 @@ const router = express.Router();
 router.post("/register", registerUser);
 router.post("/login", loginUser);
 
-// Test route to get all users (you might want to protect this in production)
+// Test routes (you might want to protect these in production)
 router.get("/", getUsers);
+router.get("/:id", getUserById);
 
 export default router;
